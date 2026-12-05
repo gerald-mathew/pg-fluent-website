@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pg-fluent — Supabase-style query builder, direct to PostgreSQL</title>
+  <meta name="description" content="pg-fluent is a server-side PostgreSQL client with Supabase-style query DX. It reuses the postgrest-js builder contract and executes parameterized SQL directly over node-postgres — no PostgREST service.">
+  <meta name="theme-color" content="#161a1d">
+  <meta property="og:title" content="pg-fluent">
+  <meta property="og:description" content="Supabase-style fluent query builder — postgrest-js executed directly against PostgreSQL.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pg-fluent.gerald-mathew.me/">
+    <link rel="canonical" href="https://pg-fluent.gerald-mathew.me/">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script data-theme-init>
+      (() => {
+        try {
+          const stored = localStorage.getItem('pgfluent-theme');
+          const theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="pg-fluent home">
+        <img class="brand-mark" src="/assets/logo.svg" alt="" width="30" height="30" aria-hidden="true">
+        <span>pg-fluent</span>
+      </a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="main-nav" id="main-nav" data-nav aria-label="Primary">
+        <a href="/doc/">Docs</a>
+        <a href="/doc/api.html">API</a>
+        <a href="/doc/security.html">Security</a>
+        <a href="/doc/changelog.html">Changelog</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">[ ]</span>
+          <span class="theme-toggle-label">Theme</span>
+        </button>
+        <a href="https://github.com/gerald-mathew/pg-fluent" class="nav-pill">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Server-side PostgreSQL client</p>
+          <h1>Supabase-style query DX.<br><span class="accent">Direct to PostgreSQL.</span></h1>
+          <p class="hero-lead">
+            pg-fluent reuses the <code>postgrest-js</code> builder and <code>{ data, error }</code> contract,
+            then translates your query into a single parameterized SQL statement and runs it over
+            <code>node-postgres</code>. No PostgREST service. No HTTP hop. No JSON re-serialization.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/doc/">Get started</a>
+            <a class="btn btn-secondary" href="https://github.com/gerald-mathew/pg-fluent">View on GitHub</a>
+          </div>
+          <div class="hero-meta">
+            <span>MIT licensed</span>
+            <span class="dot" aria-hidden="true"></span>
+            <span>Node 22+</span>
+            <span class="dot" aria-hidden="true"></span>
+            <span>PostgreSQL 15&ndash;19</span>
+            <span class="dot" aria-hidden="true"></span>
+            <span data-npm-version>v0.5.0</span>
+          </div>
+        </div>
+        <div class="hero-code">
+          <div class="code-window">
+            <div class="code-window-bar">
+              <span class="code-dot" aria-hidden="true"></span><span class="code-dot" aria-hidden="true"></span><span class="code-dot" aria-hidden="true"></span>
+              <span class="code-window-title">app.ts</span>
+            </div>
+            <pre><code><span class="kw">import</span> { createClient } <span class="kw">from</span> <span class="str">'pg-fluent'</span>
+
+<span class="kw">const</span> db = <span class="fn">createClient</span>({
+  connectionString: process.env.DATABASE_URL,
+})
+
+<span class="kw">const</span> { data, error } = <span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'todos'</span>)
+  .<span class="fn">select</span>(<span class="str">'id, task, done'</span>)
+  .<span class="fn">eq</span>(<span class="str">'done'</span>, <span class="kw">false</span>)
+  .<span class="fn">order</span>(<span class="str">'id'</span>)
+  .<span class="fn">limit</span>(<span class="num">10</span>)</code></pre>
+          </div>
+          <p class="code-caption">Lazy thenable builders. Await to execute. Results are <code>{ data, error, count, status, statusText }</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">Why pg-fluent</p>
+          <h2>The builder you know, without the service in the middle.</h2>
+          <p>pg-fluent is for server-side apps that want the PostgREST/Supabase query ergonomics but prefer a direct PostgreSQL connection and normal driver-level control.</p>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">{ }</div>
+            <h3>Familiar query contract</h3>
+            <p><code>select</code>, filters, embeds, writes, <code>rpc</code>, and the <code>{ data, error }</code> result shape &mdash; built on the upstream postgrest-js contract.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">SQL</div>
+            <h3>One parameterized statement</h3>
+            <p>Queries compile to parameterized SQL and execute through node-postgres. Values are bound; structure is validated and quoted.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&rarr;</div>
+            <h3>Direct Postgres connection</h3>
+            <p>Use a connection string or discrete credentials, your own pool settings, transactions, streaming, COPY, and LISTEN/NOTIFY.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">TS</div>
+            <h3>Type generation</h3>
+            <p>Generate a PostgREST-js-compatible <code>Database</code> type from your live schema with <code>pg-fluent gen-types</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted">
+      <div class="container two-col">
+        <div>
+          <p class="eyebrow">Quick start</p>
+          <h2 class="section-subhead">Install and query in minutes.</h2>
+          <p class="muted section-lead">pg-fluent is a server-side library. Install it in your Node.js app, point it at a PostgreSQL database, and use the fluent builder you already know.</p>
+          <div class="install-block" style="margin-bottom:20px;">
+            <code>npm install pg-fluent</code>
+            <button class="copy-btn" data-copy="npm install pg-fluent" type="button" aria-label="Copy install command">Copy</button>
+          </div>
+          <p class="small muted" style="margin:0 0 10px;">Optional peers:</p>
+          <pre style="margin:0;"><code>npm install pg-copy-streams    # db.copyFrom()
+npm install @opentelemetry/api # telemetry: true</code></pre>
+        </div>
+        <div>
+          <div class="code-window">
+            <div class="code-window-bar">
+              <span class="code-dot" aria-hidden="true"></span><span class="code-dot" aria-hidden="true"></span><span class="code-dot" aria-hidden="true"></span>
+              <span class="code-window-title">quickstart.ts</span>
+            </div>
+            <pre><code><span class="kw">import</span> { createClient } <span class="kw">from</span> <span class="str">'pg-fluent'</span>
+
+<span class="kw">const</span> db = <span class="fn">createClient</span>({
+  connectionString: process.env.DATABASE_URL,
+  schemas: [<span class="str">'public'</span>],
+})
+
+<span class="kw">const</span> { data, error } = <span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'users'</span>)
+  .<span class="fn">select</span>(<span class="str">'id, name'</span>)
+  .<span class="fn">eq</span>(<span class="str">'active'</span>, <span class="kw">true</span>)
+  .<span class="fn">order</span>(<span class="str">'name'</span>)
+
+<span class="kw">if</span> (error) <span class="kw">throw</span> error
+console.<span class="fn">log</span>(data)
+
+<span class="kw">await</span> db.<span class="fn">close</span>()</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">What you get</p>
+          <h2>Built for real server-side Postgres work.</h2>
+          <p>Beyond basic CRUD, pg-fluent includes the primitives you need when you run directly against a database: transactions, raw SQL, streaming, COPY, LISTEN/NOTIFY, and observability.</p>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&#x2699;</div>
+            <h3>Queries &amp; filters</h3>
+            <p>Full filter set, ordering, pagination, JSON paths, <code>single/maybeSingle</code>, <code>count</code>, <code>head</code>, <code>csv</code>, <code>geojson</code>, and <code>explain</code>.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&#x21C4;</div>
+            <h3>Embedded resources</h3>
+            <p>Many-to-one, one-to-many, many-to-many, aliases, <code>!inner</code>, FK disambiguation, nested embeds, and to-one spreads.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&#x270E;</div>
+            <h3>Safe writes</h3>
+            <p>Insert/update/upsert/delete with <code>.select()</code> for returning rows. Unfiltered mutations are blocked by default. <code>.maxAffected(n)</code> protects bulk changes.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">TX</div>
+            <h3>Transactions</h3>
+            <p>Dedicated connection per transaction, savepoints, isolation levels, read-only mode, optional retry for serialization/deadlock.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&#x2039;&#x203A;</div>
+            <h3>Raw SQL</h3>
+            <p><code>db.sql</code> binds interpolations as parameters. <code>db.identifier()</code> composes structure safely. <code>db.unsafe()</code> is the explicit escape hatch.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&#x2193;</div>
+            <h3>Streaming &amp; COPY</h3>
+            <p><code>.stream()</code> yields rows via a server-side cursor. <code>db.copyFrom()</code> bulk loads rows via <code>COPY FROM STDIN</code>.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&#x25CE;</div>
+            <h3>LISTEN / NOTIFY</h3>
+            <p>Dedicated listener connection, auto-reconnect with backoff, channel re-subscribe, and optional <code>onReconnect</code> resync hook.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon" aria-hidden="true">&#x21C6;</div>
+            <h3>Replicas &amp; routing</h3>
+            <p>Named connections and read-replica routing for eligible reads. Mutations, RPC, transactions, and schema loads stay on primary.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted">
+      <div class="container two-col">
+        <div>
+          <p class="eyebrow">How it works</p>
+          <h2 class="section-subhead">Parse. Plan. Parameterize. Execute.</h2>
+          <p class="muted section-lead">pg-fluent intercepts the PostgREST-style request built by the fluent API, resolves schema metadata from <code>pg_catalog</code>, compiles a SQL plan, and executes it with bound parameters through <code>pg</code>.</p>
+          <ul class="check-list">
+            <li>Values are always bound as parameters.</li>
+            <li>Identifiers and query structure are validated and quoted.</li>
+            <li>Reads can be retried on transient connection failures (configurable).</li>
+            <li>Writes are never retried outside an explicit transaction retry.</li>
+            <li><code>db.unsafe()</code> is the only API that executes caller-supplied SQL text.</li>
+          </ul>
+          <p style="margin-top:20px;"><a class="btn btn-secondary" href="/doc/guide.html#how-it-works">Read the architecture overview</a></p>
+        </div>
+        <div>
+          <div class="callout callout-danger" style="margin-top:0;">
+            <span class="callout-title">Server-side only &mdash; read before using</span>
+            <p>pg-fluent connects directly to PostgreSQL using the connection's own role. It does <strong>not</strong> emulate Supabase <code>anon</code>/<code>authenticated</code> roles, and it does <strong>not</strong> set <code>request.jwt.claims</code>.</p>
+            <p><strong>Row Level Security policies written for Supabase roles do not apply automatically.</strong> If you connect as a table owner or a <code>BYPASSRLS</code> role, RLS is bypassed entirely.</p>
+            <p>Treat database credentials as secrets. Never expose them to browsers or untrusted clients.</p>
+          </div>
+          <div class="callout callout-info">
+            <span class="callout-title">Not Supabase</span>
+            <p>pg-fluent is an independent project, not affiliated with or endorsed by Supabase. "Supabase" is used only to describe compatibility with the postgrest-js query style.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">Familiar patterns</p>
+          <h2>From simple filters to transactions and raw SQL.</h2>
+          <p>The same client handles fluent queries, safe raw SQL composition, and transactional workflows.</p>
+        </div>
+        <div class="three-col">
+          <div>
+            <p class="example-label">Filters + embedded resources</p>
+            <pre><code><span class="kw">const</span> { data } = <span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'posts'</span>)
+  .<span class="fn">select</span>(<span class="str">'id, title, author:users(name)'</span>)
+  .<span class="fn">eq</span>(<span class="str">'published'</span>, <span class="kw">true</span>)
+  .<span class="fn">order</span>(<span class="str">'id'</span>, { ascending: <span class="kw">false</span> })</code></pre>
+          </div>
+          <div>
+            <p class="example-label">Transaction with savepoint</p>
+            <pre><code><span class="kw">await</span> db.<span class="fn">transaction</span>(<span class="kw">async</span> (trx) =&gt; {
+  <span class="kw">await</span> trx.<span class="fn">from</span>(<span class="str">'accounts'</span>)
+    .<span class="fn">update</span>({ balance: <span class="num">10</span> })
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, <span class="num">1</span>)
+
+  <span class="kw">await</span> trx.<span class="fn">savepoint</span>(<span class="kw">async</span> (sp) =&gt; {
+    <span class="cm">// rollback only this step on throw</span>
+  })
+})</code></pre>
+          </div>
+          <div>
+            <p class="example-label">Safe raw SQL</p>
+            <pre><code><span class="kw">const</span> id = <span class="num">42</span>
+
+<span class="kw">const</span> { data, error } = <span class="kw">await</span> db.sql<span class="str">`
+  select id, name
+  from users
+  where id = </span>${id}<span class="str">
+`</span>
+<span class="cm">// ${id} is bound as a parameter</span></code></pre>
+          </div>
+        </div>
+        <p style="margin:24px 0 0;"><a class="btn btn-secondary" href="/doc/guide.html">Explore the guide</a></p>
+      </div>
+    </section>
+
+    <section class="section section-muted">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">Migration</p>
+          <h2>Moving from supabase-js?</h2>
+          <p>The query builder API is intentionally close. The main changes are the connection model and the security model.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Migration comparison table" aria-roledescription="scrollable table">
+          <table>
+            <thead>
+              <tr><th>Area</th><th>supabase-js / PostgREST</th><th>pg-fluent</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Transport</td><td>HTTP to PostgREST</td><td>Direct PostgreSQL wire protocol (node-postgres)</td></tr>
+              <tr><td>Credentials</td><td>Project URL + anon/service key</td><td>Connection string or discrete DB credentials</td></tr>
+              <tr><td>Scope</td><td>DB + auth + storage + functions</td><td>Database client only</td></tr>
+              <tr><td>RLS / roles</td><td>PostgREST role/JWT context</td><td>Runs as the connecting DB role (review policies)</td></tr>
+              <tr><td>Extras</td><td>Supabase platform APIs</td><td><code>.toSQL()</code>, transactions, raw SQL, streaming, COPY, LISTEN/NOTIFY, replicas</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin:20px 0 0;"><a class="btn btn-secondary" href="/doc/migration.html">Read the migration guide</a></p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container narrow" style="text-align:center;">
+        <p class="eyebrow" style="justify-content:center;">Get started</p>
+        <h2 style="margin:0 0 14px; font-size:clamp(1.6rem,3vw,2.2rem); letter-spacing:-0.02em;">Use the Postgres query DX you like, on the connection you control.</h2>
+        <p class="muted" style="margin:0 0 24px; line-height:1.8;">Read the docs, generate types from your schema, and keep the runtime model explicit: server-side, direct DB role, parameterized SQL.</p>
+        <div class="cta-row" style="justify-content:center;">
+          <a class="btn btn-primary" href="/doc/">Read the docs</a>
+          <a class="btn btn-secondary" href="https://www.npmjs.com/package/pg-fluent">npm package</a>
+          <a class="btn btn-secondary" href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+    <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-brand">pg-fluent</div>
+          <p>Supabase-style fluent query builder &mdash; executed directly against PostgreSQL.</p>
+          <p class="small" style="margin-top:8px;">Built and maintained by <a href="https://github.com/gerald-mathew">Mathew Gerald Chukwudera</a>.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/doc/">Docs</a>
+          <a href="/doc/api.html">API</a>
+          <a href="/doc/security.html">Security</a>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>MIT License. pg-fluent is an independent project and is not affiliated with or endorsed by Supabase. &ldquo;Supabase&rdquo; is a trademark of Supabase, Inc.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js"></script>
+</body>
+</html>
+

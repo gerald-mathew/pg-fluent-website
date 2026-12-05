@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security & RLS — pg-fluent docs</title>
+  <meta name="description" content="pg-fluent security model: server-side only, direct database role semantics, RLS guidance, injection safety, and credential handling.">
+    <meta name="theme-color" content="#161a1d">
+    <link rel="canonical" href="https://pg-fluent.gerald-mathew.me/doc/security.html">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script data-theme-init>
+      (() => {
+        try {
+          const stored = localStorage.getItem('pgfluent-theme');
+          const theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="pg-fluent home">
+        <img class="brand-mark" src="/assets/logo.svg" alt="" width="30" height="30" aria-hidden="true">
+        <span>pg-fluent</span>
+      </a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="main-nav" id="main-nav" data-nav aria-label="Primary">
+        <a href="/doc/">Docs</a>
+        <a href="/doc/api.html">API</a>
+        <a href="/doc/security.html" class="active" aria-current="page">Security</a>
+        <a href="/doc/changelog.html">Changelog</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">[ ]</span>
+          <span class="theme-toggle-label">Theme</span>
+        </button>
+        <a href="https://github.com/gerald-mathew/pg-fluent" class="nav-pill">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="docs-hero">
+      <div class="container">
+        <p class="eyebrow">Documentation</p>
+        <h1>Security &amp; RLS</h1>
+        <p>The direct-connection security model. Read this before using pg-fluent in production or migrating from Supabase.</p>
+      </div>
+    </div>
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation">
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Start</div>
+          <a href="/doc/">Getting started</a>
+          <a href="/doc/guide.html">Guide</a>
+          <a href="/doc/api.html">API reference</a>
+        </div>
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Safety</div>
+          <a href="/doc/security.html" class="active" aria-current="page">Security &amp; RLS</a>
+          <a href="/doc/migration.html">Migration</a>
+          <a href="/doc/errors.html">Errors &amp; troubleshooting</a>
+        </div>
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Project</div>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </div>
+      </aside>
+      <article class="docs-content">
+        <div class="callout callout-danger">
+          <span class="callout-title">Server-side only</span>
+          <p>pg-fluent is a server-side library. Database credentials must never reach browsers or untrusted clients. Exposing a direct database connection string to client-side code is a critical security risk.</p>
+        </div>
+
+        <h2 id="rls" class="section-anchor">RLS warning (read before migrating)</h2>
+        <p>pg-fluent runs statements using the <strong>connection's own database role</strong> &mdash; the same way <code>psql</code> or any direct driver does. It does <strong>not</strong> set <code>role</code> or <code>request.jwt.claims</code>, and it does <strong>not</strong> emulate Supabase's <code>anon</code> / <code>authenticated</code> roles.</p>
+        <p>Consequently, <strong>Row Level Security policies written for Supabase's <code>anon</code>/<code>authenticated</code> roles do not apply automatically.</strong> If you connect as the table owner or any role with <code>BYPASSRLS</code>, RLS is skipped entirely.</p>
+        <p>If you need per-user policy enforcement:</p>
+        <ul>
+          <li>Connect as a least-privilege, non-owner role for which RLS is enabled.</li>
+          <li>Set the required claims/role context yourself before querying as appropriate for your application. On pooled connections, use transaction-local settings (for example <code>SET LOCAL</code>) or explicitly reset role/claims before releasing the connection to avoid leaking session state.</li>
+          <li>Keep the database client on the server and expose only application-level endpoints to untrusted clients.</li>
+        </ul>
+
+        <h2 id="injection-safety" class="section-anchor">Injection safety</h2>
+        <p>Every value is bound as a parameter. User-controlled <em>structure</em> &mdash; including <code>select</code>, <code>order</code>, <code>or()</code>/<code>filter()</code> bodies, JSON keys/paths, <code>on_conflict</code>, <code>columns</code>, embed hints, and identifiers &mdash; is validated against strict allowlists/grammar and quoted via a single identifier-quoting path. It is never concatenated into SQL text.</p>
+        <p>The only way to execute caller-supplied SQL text is the explicitly named <code>db.unsafe()</code> API. Its text is trusted by design; parameters are still bound.</p>
+        <pre><code><span class="cm">// Safe: interpolation is bound as a parameter</span>
+<span class="kw">await</span> db.sql<span class="str">`select * from users where id = </span>${userId}<span class="str">`</span>
+
+<span class="cm">// Safe structural composition</span>
+<span class="kw">const</span> table = db.<span class="fn">identifier</span>(<span class="str">'users'</span>)
+<span class="kw">await</span> db.sql<span class="str">`select id from </span>${table}<span class="str">`</span>
+
+<span class="cm">// Explicit escape hatch: caller-supplied SQL text</span>
+<span class="kw">await</span> db.<span class="fn">unsafe</span>(<span class="str">'select * from users where id = $1'</span>, [userId])</code></pre>
+
+        <h2 id="credentials" class="section-anchor">Credentials and TLS</h2>
+        <ul>
+          <li>Prefer <code>connectionString</code> from an environment variable (<code>process.env.DATABASE_URL</code>).</li>
+          <li>Passwords and connection strings are redacted from pg-fluent logs/error envelopes. Avoid serializing or logging the client or <code>db.$pool</code> directly.</li>
+          <li>TLS is configurable. For non-local connections, configure TLS explicitly (<code>ssl</code> / <code>rejectUnauthorized</code>).</li>
+          <li>Use a least-privilege role. Avoid table-owner, superuser, or <code>BYPASSRLS</code> roles for application traffic.</li>
+        </ul>
+
+        <h2 id="mutations" class="section-anchor">Mutation safety</h2>
+        <p>Unfiltered <code>UPDATE</code>/<code>DELETE</code> requests without <code>.select()</code> are refused client-side by default (<code>PGFLUENT_UNFILTERED_MUTATION</code>). Only opt in intentionally with <code>allowUnfilteredMutations: true</code> or <code>.allowUnfiltered()</code>.</p>
+        <p>Use <code>.maxAffected(n)</code> to cap the blast radius of a write and roll back when the affected row count exceeds the expected limit.</p>
+      </article>
+    </div>
+  </main>
+    <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-brand">pg-fluent</div>
+          <p>Supabase-style fluent query builder &mdash; executed directly against PostgreSQL.</p>
+          <p class="small" style="margin-top:8px;">Built and maintained by <a href="https://github.com/gerald-mathew">Mathew Gerald Chukwudera</a>.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/doc/">Docs</a>
+          <a href="/doc/api.html">API</a>
+          <a href="/doc/security.html">Security</a>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>MIT License. pg-fluent is an independent project and is not affiliated with or endorsed by Supabase. &ldquo;Supabase&rdquo; is a trademark of Supabase, Inc.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js"></script>
+</body>
+</html>
+

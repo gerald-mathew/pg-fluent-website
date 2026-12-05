@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Errors & Troubleshooting — pg-fluent docs</title>
+  <meta name="description" content="pg-fluent error shape, error codes, retry behavior, and troubleshooting for common issues.">
+    <meta name="theme-color" content="#161a1d">
+    <link rel="canonical" href="https://pg-fluent.gerald-mathew.me/doc/errors.html">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script data-theme-init>
+      (() => {
+        try {
+          const stored = localStorage.getItem('pgfluent-theme');
+          const theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="pg-fluent home"><img class="brand-mark" src="/assets/logo.svg" alt="" width="30" height="30" aria-hidden="true"><span>pg-fluent</span></a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="main-nav" id="main-nav" data-nav aria-label="Primary">
+        <a href="/doc/" class="active">Docs</a><a href="/doc/api.html">API</a><a href="/doc/security.html">Security</a><a href="/doc/changelog.html">Changelog</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">[ ]</span>
+          <span class="theme-toggle-label">Theme</span>
+        </button>
+        <a href="https://github.com/gerald-mathew/pg-fluent" class="nav-pill">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="docs-hero"><div class="container"><p class="eyebrow">Documentation</p><h1>Errors &amp; troubleshooting</h1><p>Error shape, codes, retry behavior, and common issues.</p></div></div>
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation">
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Start</div><a href="/doc/">Getting started</a><a href="/doc/guide.html">Guide</a><a href="/doc/api.html">API reference</a></div>
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Safety</div><a href="/doc/security.html">Security &amp; RLS</a><a href="/doc/migration.html">Migration</a><a href="/doc/errors.html" class="active" aria-current="page">Errors &amp; troubleshooting</a></div>
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Project</div><a href="/doc/changelog.html">Changelog</a><a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a><a href="https://www.npmjs.com/package/pg-fluent">npm</a></div>
+      </aside>
+      <article class="docs-content">
+        <h2 id="shape" class="section-anchor">Result shape</h2>
+        <p>Queries return <code>{ data, error, count, status, statusText }</code>. Query/database errors do not throw by default; check <code>error</code> or use <code>.throwOnError()</code>.</p>
+        <pre><code><span class="kw">const</span> { data, error, status } = <span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'users'</span>).<span class="fn">select</span>(<span class="str">'*'</span>)
+<span class="kw">if</span> (error) {
+  console.<span class="fn">error</span>(error.code, error.message, error.details, error.hint)
+}</code></pre>
+        <p><code>error</code> is PostgREST-compatible for builder queries: <code>{ message, details, hint, code }</code> (or <code>null</code> on success). <code>details</code>/<code>hint</code> are <code>null</code> when absent. For builder results, <code>status</code> and <code>statusText</code> live on the envelope.</p>
+        <p>Raw SQL helpers (<code>db.sql</code> / <code>db.unsafe()</code>) return a <code>RawResult</code> whose <code>error</code> is a classified error object and may also include <code>kind</code> and <code>status</code>.</p>
+
+        <h2 id="codes" class="section-anchor">Error codes</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Error codes table" aria-roledescription="scrollable table">
+          <table>
+            <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>PGRST100</code></td><td>Parse / invalid request (including missing embed for dotted filter).</td></tr>
+              <tr><td><code>PGRST106</code></td><td>Schema not exposed / not in allowlist.</td></tr>
+              <tr><td><code>PGRST116</code></td><td>Cardinality mismatch (<code>single()</code>/<code>maybeSingle()</code>).</td></tr>
+              <tr><td><code>PGRST200/201</code></td><td>Relationship resolution errors.</td></tr>
+              <tr><td><code>PGRST202/203</code></td><td>Function/RPC resolution errors.</td></tr>
+              <tr><td><code>PGRST204</code></td><td>Column not found / schema-cache related column error.</td></tr>
+              <tr><td><code>PGFLUENT_INVALID_QUERY</code></td><td>Invalid query shape/value rejected by pg-fluent.</td></tr>
+              <tr><td><code>PGFLUENT_UNFILTERED_MUTATION</code></td><td>Unfiltered UPDATE/DELETE blocked client-side.</td></tr>
+              <tr><td><code>PGFLUENT_TIMEOUT</code></td><td>Statement timeout.</td></tr>
+              <tr><td><code>PGFLUENT_ABORTED</code></td><td>Request aborted.</td></tr>
+              <tr><td><code>PGFLUENT_CONNECTION</code></td><td>Connection/connectivity failure.</td></tr>
+              <tr><td><code>PGFLUENT_POOL_EXHAUSTED</code></td><td>Pool could not provide a connection.</td></tr>
+              <tr><td><code>PGFLUENT_CLOSED</code></td><td>Client/pool closed.</td></tr>
+              <tr><td><code>PGFLUENT_NOT_IMPLEMENTED</code></td><td>Unsupported feature/path.</td></tr>
+              <tr><td>Postgres SQLSTATE</td><td>Database errors use the PostgreSQL SQLSTATE (for example <code>23505</code> unique violation).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="kinds" class="section-anchor">Error kinds</h2>
+        <p>pg-fluent uses classified errors internally. <code>PgFluentError.kind</code> covers pg-fluent runtime/configuration failures (such as <code>validation</code>, <code>connection</code>, <code>timeout</code>, <code>aborted</code>, <code>internal</code>). PostgREST-shaped request errors and <code>databaseError()</code> classifications can also surface kinds like <code>parse</code>, <code>method</code>, <code>accept</code>, <code>range</code>, <code>notfound</code>, <code>multiple</code>, <code>unauthorized</code>, and <code>database</code>. Builder wire <code>error</code> objects keep the PostgREST shape (<code>message/details/hint/code</code>) and do not include <code>kind</code>.</p>
+
+        <h2 id="retries" class="section-anchor">Retries</h2>
+        <p>Only idempotent work (reads/HEAD/non-volatile RPC) is retried on transient connection failures, with exponential backoff + jitter. Default: <code>{ max: 2, backoffMs: 50, idempotent: true }</code>. Writes are never retried outside an explicit transaction retry.</p>
+        <p>Transaction retries can be enabled with <code>retry</code> (count) and apply to serialization failures/deadlocks (<code>40001</code>/<code>40P01</code>). The callback must be idempotent.</p>
+
+        <h2 id="troubleshooting" class="section-anchor">Troubleshooting</h2>
+        <h3>No rows / cardinality errors</h3>
+        <p><code>data: []</code> (or <code>null</code> for <code>maybeSingle()</code>) with no error means the query succeeded but matched no rows. <code>PGRST116</code> means a single-object response was requested but zero or multiple rows were returned.</p>
+
+        <h3>Unfiltered mutation blocked</h3>
+        <p><code>PGFLUENT_UNFILTERED_MUTATION</code> means an UPDATE/DELETE had no filters. Add a filter, or opt in explicitly with <code>.allowUnfiltered()</code> / <code>allowUnfilteredMutations: true</code>.</p>
+
+        <h3>Timeouts / aborts</h3>
+        <p><code>PGFLUENT_TIMEOUT</code> indicates a statement timeout. <code>PGFLUENT_ABORTED</code> indicates the request signal was aborted. For per-request control use <code>.timeout(ms)</code> / <code>.abortSignal(signal)</code>.</p>
+
+        <h3>Connection / pool errors</h3>
+        <p><code>PGFLUENT_CONNECTION</code> / <code>PGFLUENT_POOL_EXHAUSTED</code> indicate pool or connectivity issues. Check the connection string, pool limits, and database availability. Streaming and COPY failures destroy affected pooled connections so poisoned connections are not reused.</p>
+
+        <h3>LISTEN/NOTIFY</h3>
+        <p>LISTEN requires a direct/session connection; transaction-mode poolers (e.g. PgBouncer transaction pooling) are not compatible. Notifications missed during disconnect are lost; use <code>onReconnect</code> to re-sync. <code>listen()</code> is unavailable inside transaction clients.</p>
+
+        <h3>Schema cache / type generation</h3>
+        <p>If schema changes are not reflected, call <code>await db.refreshSchema()</code>. For NOTIFY-driven refresh, see <a href="https://github.com/gerald-mathew/pg-fluent/blob/main/docs/schema-notify.sql"><code>docs/schema-notify.sql</code></a> in the repository. <code>pg-fluent gen-types</code> requires a reachable database and never prints the connection string.</p>
+
+        <h3>RLS / auth</h3>
+        <p>pg-fluent runs SQL as the configured database role. Supabase RLS policies for <code>anon</code>/<code>authenticated</code> JWT contexts are not emulated automatically. Use a least-privilege role and do not expose the client to untrusted input. See <a href="/doc/security.html">Security &amp; RLS</a>.</p>
+      </article>
+    </div>
+  </main>
+    <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-brand">pg-fluent</div>
+          <p>Supabase-style fluent query builder &mdash; executed directly against PostgreSQL.</p>
+          <p class="small" style="margin-top:8px;">Built and maintained by <a href="https://github.com/gerald-mathew">Mathew Gerald Chukwudera</a>.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/doc/">Docs</a>
+          <a href="/doc/api.html">API</a>
+          <a href="/doc/security.html">Security</a>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>MIT License. pg-fluent is an independent project and is not affiliated with or endorsed by Supabase. &ldquo;Supabase&rdquo; is a trademark of Supabase, Inc.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js"></script>
+</body>
+</html>
+

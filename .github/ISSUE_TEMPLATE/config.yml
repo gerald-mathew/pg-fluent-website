@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: pg-fluent library issues
+    url: https://github.com/gerald-mathew/pg-fluent/issues
+    about: Report bugs or feature requests for the pg-fluent library (not this website).
+  - name: pg-fluent documentation source
+    url: https://github.com/gerald-mathew/pg-fluent
+    about: Check the main pg-fluent repository for library docs and source.

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Changelog — pg-fluent docs</title>
+  <meta name="description" content="pg-fluent release notes and changelog.">
+    <meta name="theme-color" content="#161a1d">
+    <link rel="canonical" href="https://pg-fluent.gerald-mathew.me/doc/changelog.html">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script data-theme-init>
+      (() => {
+        try {
+          const stored = localStorage.getItem('pgfluent-theme');
+          const theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="pg-fluent home"><img class="brand-mark" src="/assets/logo.svg" alt="" width="30" height="30" aria-hidden="true"><span>pg-fluent</span></a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="main-nav" id="main-nav" data-nav aria-label="Primary">
+        <a href="/doc/">Docs</a><a href="/doc/api.html">API</a><a href="/doc/security.html">Security</a><a href="/doc/changelog.html" class="active" aria-current="page">Changelog</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">[ ]</span>
+          <span class="theme-toggle-label">Theme</span>
+        </button>
+        <a href="https://github.com/gerald-mathew/pg-fluent" class="nav-pill">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="docs-hero"><div class="container"><p class="eyebrow">Documentation</p><h1>Changelog</h1><p>Notable changes to pg-fluent. Source of truth: <a href="https://github.com/gerald-mathew/pg-fluent/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p></div></div>
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation">
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Start</div><a href="/doc/">Getting started</a><a href="/doc/guide.html">Guide</a><a href="/doc/api.html">API reference</a></div>
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Safety</div><a href="/doc/security.html">Security &amp; RLS</a><a href="/doc/migration.html">Migration</a><a href="/doc/errors.html">Errors &amp; troubleshooting</a></div>
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Project</div><a href="/doc/changelog.html">Changelog</a><a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a><a href="https://www.npmjs.com/package/pg-fluent">npm</a></div>
+      </aside>
+      <article class="docs-content">
+        <h2 id="v0-5-0" class="section-anchor">0.5.0 <span class="muted small" style="font-weight:500;">— 2026-12-05</span></h2>
+        <h3>Breaking</h3>
+        <ul>
+          <li>Error <code>details</code>/<code>hint</code> now use <code>null</code> when absent (PostgREST-compatible wire shape) instead of empty strings.</li>
+          <li><code>Executor.stream()</code> accepts an optional <code>AbortSignal</code> parameter (custom executor implementations must update their signature).</li>
+          <li><code>@opentelemetry/api</code> peer range widened to <code>^1.9.0</code>.</li>
+        </ul>
+        <h3>Added</h3>
+        <ul>
+          <li>Streaming reads now honor request abort/timeout signals.</li>
+          <li>Read replicas can be configured on single/top-level connection configs (<code>replicas</code>).</li>
+          <li>GitHub Packages mirror publish is gated on successful CI and verifies tag/version.</li>
+          <li>Gen-types supports overloaded RPC signatures and aligns OUT/INOUT arguments.</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul>
+          <li>SQL injection hardening for COPY table identifiers; COPY now destroys pooled connections on non-completed failures and closes async iterators.</li>
+          <li>Classified-shaped errors are redacted before responses; observability/log hooks are fail-safe and redact error messages.</li>
+          <li>Planner/parser fixes: <code>isdistinct</code> null/boolean handling, plan-only related-order resolution, generated-column rejection for simple insert/PATCH, dotted JSON-path order parsing, and non-count <code>*</code> aggregate rejection.</li>
+          <li>Adapter/exec fixes: abort checks after pool connect, timeout/abort for max-affected/<code>tx=rollback</code>/EXPLAIN paths, safer savepoint rollback handling, and per-call <code>db.unsafe()</code> opt-in.</li>
+          <li>Router/listen/schema fixes: stream replica failover, read-your-writes refresh after transactions, subscribe/listen connect-failure handling, stop/connect race hardening, schema PK TOCTOU handling.</li>
+          <li>Response fixes: counted PATCH/DELETE minimal <code>Content-Range</code>, CSV/GeoJSON non-array body guard, CSV formula neutralization on export, and missing HTTP status text mappings.</li>
+          <li>CLI/gen-types fixes: redacted connection-string errors, unique-index one-to-one detection ignores partial/include-only indexes.</li>
+        </ul>
+
+        <h2 id="v0-4-2" class="section-anchor">0.4.2 <span class="muted small" style="font-weight:500;">— 2026-12-05</span></h2>
+        <h3>Added</h3>
+        <ul><li>PostgreSQL 19 support, including integration coverage in CI.</li></ul>
+        <h3>Changed</h3>
+        <ul><li>Bumped <code>@supabase/postgrest-js</code> to <code>2.120.0</code> and refreshed transitive dependencies.</li></ul>
+        <h3>Fixed</h3>
+        <ul><li>Resolved <code>npm audit</code> findings for <code>cross-spawn</code> and <code>minimatch</code> via updated overrides.</li></ul>
+
+        <h2 id="v0-4-0" class="section-anchor">0.4.0 <span class="muted small" style="font-weight:500;">— 2026-11-29</span></h2>
+        <h3>Added</h3>
+        <ul>
+          <li>Schema cache: TTL, LRU eviction, stampede de-duplication, generation-aware refresh, explicit <code>pg_catalog</code> qualification.</li>
+          <li>LISTEN/NOTIFY: quoted channel names, deferred <code>UNLISTEN</code>, per-channel re-LISTEN retries, NOTICE events, safe callback draining on <code>stop()</code>.</li>
+          <li>Expanded unit coverage across planner/parser/cache/COPY/RPC/redaction/retries/observability/embeds/clients/LISTEN.</li>
+        </ul>
+        <h3>Changed</h3>
+        <ul>
+          <li>Upserts preserve omitted columns; batch inserts bind rows as a single JSONB parameter; embedded filters resolved for mutations.</li>
+          <li>RPC overload disambiguation by argument types; explicit handling for <code>json[]</code>/<code>jsonb[]</code>, cast modifiers, scalar-result filters.</li>
+          <li>COPY validates formats/table names, escapes delimiters/control chars, applies backpressure, destroys connections after stream failures.</li>
+          <li>Transaction clients no longer share the parent's schema cache; <code>close()</code> invalidates derived clients consistently.</li>
+        </ul>
+        <h3>Fixed</h3>
+        <ul>
+          <li>Self-referential/composite-FK embeds, spread embeds, nested <code>!inner</code> filters, multi-level relation filters.</li>
+          <li>PATCH array validation, <code>GROUP BY *</code> with aggregates, text-search config validation.</li>
+          <li>Secret redaction in nested errors, awaited OTel span cleanup, retry classification, primary routing for NOTIFY, stream/connection cleanup.</li>
+          <li>Parser handling for JSON path escapes, quoted identifiers, CSV column names, list escapes, order modifiers, and resource names.</li>
+        </ul>
+
+        <h2 id="earlier" class="section-anchor">Earlier releases</h2>
+        <p>See the full <a href="https://github.com/gerald-mathew/pg-fluent/blob/main/CHANGELOG.md">CHANGELOG.md</a> on GitHub for 0.3.0, 0.2.1, 0.2.0, and earlier notes.</p>
+      </article>
+    </div>
+  </main>
+    <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-brand">pg-fluent</div>
+          <p>Supabase-style fluent query builder &mdash; executed directly against PostgreSQL.</p>
+          <p class="small" style="margin-top:8px;">Built and maintained by <a href="https://github.com/gerald-mathew">Mathew Gerald Chukwudera</a>.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/doc/">Docs</a>
+          <a href="/doc/api.html">API</a>
+          <a href="/doc/security.html">Security</a>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>MIT License. pg-fluent is an independent project and is not affiliated with or endorsed by Supabase. &ldquo;Supabase&rdquo; is a trademark of Supabase, Inc.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js"></script>
+</body>
+</html>
+

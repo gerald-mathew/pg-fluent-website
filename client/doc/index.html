@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started — pg-fluent docs</title>
+  <meta name="description" content="Install pg-fluent, create a client, configure connections, and run your first Supabase-style query directly against PostgreSQL.">
+    <meta name="theme-color" content="#161a1d">
+    <link rel="canonical" href="https://pg-fluent.gerald-mathew.me/doc/">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script data-theme-init>
+      (() => {
+        try {
+          const stored = localStorage.getItem('pgfluent-theme');
+          const theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="pg-fluent home">
+        <img class="brand-mark" src="/assets/logo.svg" alt="" width="30" height="30" aria-hidden="true">
+        <span>pg-fluent</span>
+      </a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="main-nav" id="main-nav" data-nav aria-label="Primary">
+        <a href="/doc/" class="active" aria-current="page">Docs</a>
+        <a href="/doc/api.html">API</a>
+        <a href="/doc/security.html">Security</a>
+        <a href="/doc/changelog.html">Changelog</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">[ ]</span>
+          <span class="theme-toggle-label">Theme</span>
+        </button>
+        <a href="https://github.com/gerald-mathew/pg-fluent" class="nav-pill">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="docs-hero">
+      <div class="container">
+        <p class="eyebrow">Documentation</p>
+        <h1>Getting started</h1>
+        <p>Install pg-fluent, connect to PostgreSQL, and run Supabase-style queries with direct SQL execution.</p>
+      </div>
+    </div>
+
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation">
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Start</div>
+          <a href="/doc/" class="active" aria-current="page">Getting started</a>
+          <a href="/doc/guide.html">Guide</a>
+          <a href="/doc/api.html">API reference</a>
+        </div>
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Safety</div>
+          <a href="/doc/security.html">Security &amp; RLS</a>
+          <a href="/doc/migration.html">Migration</a>
+          <a href="/doc/errors.html">Errors &amp; troubleshooting</a>
+        </div>
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Project</div>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </div>
+      </aside>
+
+      <article class="docs-content">
+        <p class="docs-lead">pg-fluent is a server-side PostgreSQL client. It keeps the <code>postgrest-js</code> builder ergonomics and <code>{ data, error }</code> result shape, but executes parameterized SQL directly over <code>node-postgres</code>.</p>
+
+        <div class="callout callout-danger">
+          <span class="callout-title">Server-side only</span>
+          <p>Database credentials must never reach browsers or untrusted clients. pg-fluent runs as the connecting database role and does not emulate Supabase RLS role/JWT context. See <a href="/doc/security.html">Security &amp; RLS</a>.</p>
+        </div>
+
+        <h2 id="requirements" class="section-anchor">Requirements</h2>
+        <ul>
+          <li><strong>Node.js 22+</strong> (LTS).</li>
+          <li><strong>PostgreSQL 15&ndash;19</strong>.</li>
+        </ul>
+
+        <h2 id="install" class="section-anchor">Install</h2>
+        <pre><code>npm install pg-fluent</code></pre>
+        <p>Optional peer dependencies (install only when you use the feature):</p>
+        <pre><code>npm install pg-copy-streams    # db.copyFrom()
+npm install @opentelemetry/api # telemetry: true</code></pre>
+
+        <h2 id="quick-start" class="section-anchor">Quick start</h2>
+        <pre><code><span class="kw">import</span> { createClient } <span class="kw">from</span> <span class="str">'pg-fluent'</span>
+
+<span class="kw">const</span> db = <span class="fn">createClient</span>({
+  connectionString: process.env.DATABASE_URL,
+  schemas: [<span class="str">'public'</span>],
+})
+
+<span class="kw">const</span> { data, error } = <span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'users'</span>)
+  .<span class="fn">select</span>(<span class="str">'id, name'</span>)
+  .<span class="fn">eq</span>(<span class="str">'active'</span>, <span class="kw">true</span>)
+  .<span class="fn">order</span>(<span class="str">'name'</span>)
+
+<span class="kw">if</span> (error) <span class="kw">throw</span> error
+console.<span class="fn">log</span>(data)
+
+<span class="kw">await</span> db.<span class="fn">close</span>()</code></pre>
+        <p>Builders are <strong>lazy thenables</strong>: nothing executes until you <code>await</code> the chain. Results use the shape <code>{ data, error, count, status, statusText }</code>. Query/database errors do not throw by default &mdash; check <code>error</code> or call <code>.throwOnError()</code>.</p>
+
+        <h2 id="configuration" class="section-anchor">Configuration</h2>
+        <p>Pass a connection string or discrete fields. The first schema in <code>schemas</code> is the default schema used by <code>from()</code>.</p>
+        <pre><code><span class="kw">const</span> db = <span class="fn">createClient</span>({
+  connectionString: <span class="str">'postgres://user:pass@host:5432/db'</span>,
+  <span class="cm">// or: host, port, database, user, password</span>
+  ssl: { rejectUnauthorized: <span class="kw">true</span> },
+
+  schemas: [<span class="str">'public'</span>],                 <span class="cm">// exposed-schema allowlist; first is default</span>
+  pool: { max: <span class="num">10</span>, idleTimeoutMillis: <span class="num">30_000</span>, connectionTimeoutMillis: <span class="num">5_000</span> },
+  maxRows: <span class="num">1000</span>,                       <span class="cm">// cap for read results (including explicit limits and embeds)</span>
+  statementTimeoutMs: <span class="num">30_000</span>,          <span class="cm">// server-side statement_timeout (null = server default)</span>
+  retries: { max: <span class="num">2</span>, backoffMs: <span class="num">50</span> },  <span class="cm">// reads only</span>
+  allowUnfilteredMutations: <span class="kw">false</span>,
+
+  <span class="cm">// Observability (optional)</span>
+  logger,
+  onQuery,
+  logParams: <span class="kw">false</span>,
+  redactColumns: [<span class="str">'password'</span>],
+  telemetry: <span class="kw">false</span>,
+})</code></pre>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Configuration options table" aria-roledescription="scrollable table">
+          <table>
+            <thead><tr><th>Option</th><th>Default</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>schemas</code></td><td><code>['public']</code></td><td>Exposed schema allowlist. First entry is the default schema.</td></tr>
+              <tr><td><code>maxRows</code></td><td><code>1000</code></td><td>Caps read results, including explicit <code>.limit()</code>/<code>.range()</code> and embedded collections. An explicit limit above <code>maxRows</code> is reduced. Set <code>Infinity</code> to disable the cap.</td></tr>
+              <tr><td><code>statementTimeoutMs</code></td><td><code>30000</code></td><td>Server-side statement timeout. Use <code>null</code> for server default.</td></tr>
+              <tr><td><code>allowUnfilteredMutations</code></td><td><code>false</code></td><td>When false, unfiltered UPDATE/DELETE without <code>.select()</code> is refused client-side.</td></tr>
+              <tr><td><code>retries</code></td><td><code>{ max: 2, backoffMs: 50, idempotent: true }</code></td><td>Read-only retries for transient connection/shutdown errors.</td></tr>
+              <tr><td><code>pool</code></td><td><code>{ max: 10, ... }</code></td><td>Pass pool options or an existing <code>pg.Pool</code>. pg-fluent does not close a pool it does not own.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="lifecycle" class="section-anchor">Lifecycle</h2>
+        <p>The underlying pool is exposed as <code>db.$pool</code> (read-only by convention). Close the client when your app shuts down:</p>
+        <pre><code><span class="kw">await</span> db.<span class="fn">close</span>({ timeoutMs: <span class="num">5000</span> })</code></pre>
+        <p><code>close()</code> drains in-flight queries, ends owned pools, and stops LISTEN connections. It is idempotent. pg-fluent installs no implicit process-exit hooks.</p>
+
+        <h2 id="next" class="section-anchor">Next steps</h2>
+        <ul>
+          <li><a href="/doc/guide.html">Guide</a> &mdash; queries, embeds, writes, transactions, raw SQL, streaming, COPY, LISTEN/NOTIFY, replicas, and more.</li>
+          <li><a href="/doc/api.html">API reference</a> &mdash; config, client extras, builder methods, and CLI.</li>
+          <li><a href="/doc/security.html">Security &amp; RLS</a> &mdash; the direct-connection security model.</li>
+          <li><a href="/doc/migration.html">Migrating from supabase-js</a> &mdash; what to change and what to review.</li>
+        </ul>
+      </article>
+    </div>
+  </main>
+
+    <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-brand">pg-fluent</div>
+          <p>Supabase-style fluent query builder &mdash; executed directly against PostgreSQL.</p>
+          <p class="small" style="margin-top:8px;">Built and maintained by <a href="https://github.com/gerald-mathew">Mathew Gerald Chukwudera</a>.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/doc/">Docs</a>
+          <a href="/doc/api.html">API</a>
+          <a href="/doc/security.html">Security</a>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>MIT License. pg-fluent is an independent project and is not affiliated with or endorsed by Supabase. &ldquo;Supabase&rdquo; is a trademark of Supabase, Inc.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js"></script>
+</body>
+</html>
+
+

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide — pg-fluent docs</title>
+  <meta name="description" content="Learn how to use pg-fluent: queries, filters, embedded resources, writes, transactions, raw SQL, streaming, COPY, LISTEN/NOTIFY, replicas, type generation, and observability.">
+    <meta name="theme-color" content="#161a1d">
+    <link rel="canonical" href="https://pg-fluent.gerald-mathew.me/doc/guide.html">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script data-theme-init>
+      (() => {
+        try {
+          const stored = localStorage.getItem('pgfluent-theme');
+          const theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="pg-fluent home">
+        <img class="brand-mark" src="/assets/logo.svg" alt="" width="30" height="30" aria-hidden="true">
+        <span>pg-fluent</span>
+      </a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="main-nav" id="main-nav" data-nav aria-label="Primary">
+        <a href="/doc/" class="active">Docs</a>
+        <a href="/doc/api.html">API</a>
+        <a href="/doc/security.html">Security</a>
+        <a href="/doc/changelog.html">Changelog</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">[ ]</span>
+          <span class="theme-toggle-label">Theme</span>
+        </button>
+        <a href="https://github.com/gerald-mathew/pg-fluent" class="nav-pill">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="docs-hero">
+      <div class="container">
+        <p class="eyebrow">Documentation</p>
+        <h1>Guide</h1>
+        <p>Practical patterns for querying, writing, composing SQL safely, and operating pg-fluent in real applications.</p>
+      </div>
+    </div>
+
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation">
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Start</div>
+          <a href="/doc/">Getting started</a>
+          <a href="/doc/guide.html" class="active" aria-current="page">Guide</a>
+          <a href="/doc/api.html">API reference</a>
+        </div>
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Safety</div>
+          <a href="/doc/security.html">Security &amp; RLS</a>
+          <a href="/doc/migration.html">Migration</a>
+          <a href="/doc/errors.html">Errors &amp; troubleshooting</a>
+        </div>
+        <div class="docs-sidebar-group">
+          <div class="docs-sidebar-label">Project</div>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </div>
+      </aside>
+
+      <article class="docs-content">
+        <p class="docs-lead">This guide covers the day-to-day pg-fluent API. For the full option/shape reference, see the <a href="/doc/api.html">API reference</a>.</p>
+
+        <h2 id="queries" class="section-anchor">Queries and filters</h2>
+        <p>Use <code>from()</code> to select a table or view, then chain filters and modifiers. Builders execute when awaited.</p>
+        <pre><code><span class="kw">const</span> { data, error } = <span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'todos'</span>)
+  .<span class="fn">select</span>(<span class="str">'id, task, done, priority'</span>)
+  .<span class="fn">eq</span>(<span class="str">'done'</span>, <span class="kw">false</span>)
+  .<span class="fn">gte</span>(<span class="str">'priority'</span>, <span class="num">2</span>)
+  .<span class="fn">order</span>(<span class="str">'created_at'</span>, { ascending: <span class="kw">false</span> })
+  .<span class="fn">limit</span>(<span class="num">10</span>)</code></pre>
+
+        <p>Common filters and modifiers include <code>eq</code>, <code>neq</code>, <code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code>, <code>like</code>, <code>ilike</code>, <code>match</code>, <code>imatch</code>, <code>is</code>, <code>in</code>, <code>contains</code>, <code>containedBy</code>, <code>overlaps</code>, <code>range*</code>, <code>textSearch</code>, <code>not</code>, <code>or</code>, <code>and</code>, and <code>filter</code>.</p>
+
+        <pre><code><span class="cm">// OR filter</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'todos'</span>).<span class="fn">select</span>(<span class="str">'*'</span>).<span class="fn">or</span>(<span class="str">'done.eq.true,priority.gt.3'</span>)
+
+<span class="cm">// JSON path selection/filtering</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'todos'</span>).<span class="fn">select</span>(<span class="str">'id, meta->>author'</span>).<span class="fn">eq</span>(<span class="str">'meta->>wip'</span>, <span class="str">'true'</span>)
+
+<span class="cm">// Pagination + exact count</span>
+<span class="kw">const</span> page = <span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'todos'</span>)
+  .<span class="fn">select</span>(<span class="str">'*'</span>, { count: <span class="str">'exact'</span> })
+  .<span class="fn">range</span>(<span class="num">0</span>, <span class="num">9</span>)</code></pre>
+
+        <h3>Cardinality and response shape</h3>
+        <p>Use <code>single()</code> when exactly one row is required, and <code>maybeSingle()</code> when zero or one row is acceptable.</p>
+        <pre><code><span class="kw">const</span> one = <span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'users'</span>).<span class="fn">select</span>(<span class="str">'*'</span>).<span class="fn">eq</span>(<span class="str">'id'</span>, id).<span class="fn">single</span>()
+<span class="kw">const</span> maybe = <span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'users'</span>).<span class="fn">select</span>(<span class="str">'*'</span>).<span class="fn">eq</span>(<span class="str">'email'</span>, email).<span class="fn">maybeSingle</span>()</code></pre>
+        <p>No rows is a successful empty result (<code>[]</code>, or <code>null</code> for <code>maybeSingle()</code>). Cardinality mismatch from <code>single()</code>/<code>maybeSingle()</code> returns <code>PGRST116</code>.</p>
+
+        <h3>Counts</h3>
+        <p><code>count</code> supports <code>exact</code>, <code>planned</code>, and <code>estimated</code>.</p>
+        <ul>
+          <li><code>exact</code> returns the real number of matching rows.</li>
+          <li><code>planned</code> returns PostgreSQL's planner estimate (depends on statistics freshness / <code>ANALYZE</code>).</li>
+          <li><code>estimated</code> returns an exact count when the match is at most <code>maxRows</code>; otherwise <code>max(estimate, maxRows + 1)</code>.</li>
+        </ul>
+        <p>Counts respect the same filters as the read, including top-level <code>!inner</code> embed conditions. A failing count query fails the request.</p>
+
+        <h3>toSQL()</h3>
+        <p><code>.toSQL()</code> renders SQL without executing the query. It is async. On a cold schema cache it may still issue catalog lookups.</p>
+        <pre><code><span class="kw">const</span> plan = <span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'todos'</span>)
+  .<span class="fn">select</span>(<span class="str">'id'</span>)
+  .<span class="fn">eq</span>(<span class="str">'done'</span>, <span class="kw">false</span>)
+  .<span class="fn">toSQL</span>()
+
+<span class="cm">// { text, values }</span>
+console.<span class="fn">log</span>(plan.text, plan.values)
+
+<span class="cm">// Plain row SQL without the JSON response envelope</span>
+<span class="kw">const</span> dataPlan = <span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'todos'</span>).<span class="fn">select</span>(<span class="str">'id'</span>).<span class="fn">toSQL</span>({ shape: <span class="str">'data'</span> })</code></pre>
+        <p><code>toSQL()</code> returns the primary statement only. Secondary count/EXPLAIN statements used for <code>count=planned</code> and <code>count=estimated</code> are internal.</p>
+
+        <h2 id="embeds" class="section-anchor">Embedded resources</h2>
+        <p>pg-fluent resolves relationships from the live schema cache. It supports many-to-one, one-to-many, and many-to-many embeds (through a junction), plus aliases, inner joins, FK/column disambiguation, nested embeds, and to-one spreads.</p>
+        <pre><code><span class="cm">// many-to-one</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'posts'</span>).<span class="fn">select</span>(<span class="str">'id, title, author:users(name)'</span>)
+
+<span class="cm">// inner embed</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'users'</span>).<span class="fn">select</span>(<span class="str">'id, posts!inner(title)'</span>).<span class="fn">eq</span>(<span class="str">'posts.title'</span>, <span class="str">'hello'</span>)
+
+<span class="cm">// spread a to-one relation</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'posts'</span>).<span class="fn">select</span>(<span class="str">'id, ...users(name)'</span>)
+
+<span class="cm">// embedded ordering</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'users'</span>).<span class="fn">select</span>(<span class="str">'id, posts(title)'</span>).<span class="fn">order</span>(<span class="str">'posts.title'</span>)</code></pre>
+        <div class="callout callout-note">
+          <span class="callout-title">Notes</span>
+          <p>A dotted filter or embedded modifier (for example <code>posts.title=eq.x</code>) requires the embed to be present in <code>select()</code>. If missing, pg-fluent rejects the request with <code>PGRST100</code> instead of silently dropping the filter.</p>
+          <p>Embedding <strong>views</strong> is not supported in v1.</p>
+        </div>
+
+        <h2 id="writes" class="section-anchor">Writes and safe mutations</h2>
+        <p>Mutations follow the postgrest-js shape. Rows are returned only when you call <code>.select()</code>.</p>
+        <pre><code><span class="cm">// insert</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'todos'</span>).<span class="fn">insert</span>({ task: <span class="str">'write docs'</span> }).<span class="fn">select</span>().<span class="fn">single</span>()
+
+<span class="cm">// bulk insert (single JSON parameter; safe, no param-count blowup)</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'todos'</span>).<span class="fn">insert</span>([{ task: <span class="str">'a'</span> }, { task: <span class="str">'b'</span> }]).<span class="fn">select</span>()
+
+<span class="cm">// update</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'todos'</span>).<span class="fn">update</span>({ done: <span class="kw">true</span> }).<span class="fn">eq</span>(<span class="str">'id'</span>, <span class="num">1</span>).<span class="fn">select</span>()
+
+<span class="cm">// upsert</span>
+<span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'todos'</span>)
+  .<span class="fn">upsert</span>({ id: <span class="num">1</span>, task: <span class="str">'x'</span> }, { onConflict: <span class="str">'id'</span> })
+  .<span class="fn">select</span>()
+
+<span class="cm">// delete</span>
+<span class="kw">await</span> db.<span class="fn">from</span>(<span class="str">'todos'</span>).<span class="fn">delete</span>().<span class="fn">eq</span>(<span class="str">'id'</span>, <span class="num">1</span>)</code></pre>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Unfiltered mutation guard</span>
+          <p>Without <code>.select()</code>, an <code>UPDATE</code> or <code>DELETE</code> with no filter is refused client-side with <code>PGFLUENT_UNFILTERED_MUTATION</code>. Opt in only when intentional with <code>allowUnfilteredMutations: true</code> or <code>.allowUnfiltered()</code>.</p>
+        </div>
+
+        <p>Use <code>.maxAffected(n)</code> to roll back and error when a mutation affects more rows than expected.</p>
+        <pre><code><span class="kw">await</span> db
+  .<span class="fn">from</span>(<span class="str">'todos'</span>)
+  .<span class="fn">update</span>({ done: <span class="kw">true</span> })
+  .<span class="fn">eq</span>(<span class="str">'project_id'</span>, projectId)
+  .<span class="fn">maxAffected</span>(<span class="num">100</span>)</code></pre>
+
+        <h2 id="transactions" class="section-anchor">Transactions and savepoints</h2>
+        <p><code>db.transaction()</code> runs a callback on a dedicated connection. It resolves with the callback value, or rejects if the callback throws (after rollback).</p>
+        <pre><code><span class="kw">const</span> user = <span class="kw">await</span> db.<span class="fn">transaction</span>(<span class="kw">async</span> (trx) =&gt; {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> trx
+    .<span class="fn">from</span>(<span class="str">'users'</span>)
+    .<span class="fn">insert</span>({ name: <span class="str">'G'</span> })
+    .<span class="fn">select</span>()
+    .<span class="fn">single</span>()
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+
+  <span class="kw">await</span> trx.<span class="fn">from</span>(<span class="str">'profiles'</span>).<span class="fn">insert</span>({ user_id: data.id })
+
+  <span class="kw">await</span> trx.<span class="fn">savepoint</span>(<span class="kw">async</span> (sp) =&gt; {
+    <span class="cm">// throwing here rolls back to this savepoint only</span>
+    <span class="kw">await</span> sp.<span class="fn">from</span>(<span class="str">'events'</span>).<span class="fn">insert</span>({ user_id: data.id, kind: <span class="str">'created'</span> })
+  })
+
+  <span class="kw">return</span> data
+}, {
+  isolationLevel: <span class="str">'read committed'</span>,
+  readOnly: <span class="kw">false</span>,
+  <span class="cm">// retry: 2, // retries 40001/40P01; callback must be idempotent</span>
+  <span class="cm">// timeoutMs: 5000,</span>
+})</code></pre>
+        <p>Call <code>trx.rollback()</code> to roll back deliberately and resolve with <code>undefined</code>. Nested transactions use savepoints. The connection is always released in <code>finally</code>.</p>
+
+        <h2 id="raw-sql" class="section-anchor">Raw SQL</h2>
+        <p>Use <code>db.sql</code> for parameterized SQL templates. Interpolations are bound as parameters &mdash; a plain string interpolation never becomes SQL text.</p>
+        <pre><code><span class="kw">const</span> id = <span class="num">42</span>
+<span class="kw">const</span> { data, error } = <span class="kw">await</span> db.sql<span class="str">`select * from users where id = </span>${id}<span class="str">`</span></code></pre>
+
+        <p>Compose structure with <code>db.identifier()</code> or nested <code>sql</code> fragments:</p>
+        <pre><code><span class="kw">const</span> table = db.<span class="fn">identifier</span>(<span class="str">'users'</span>)
+<span class="kw">const</span> cols = db.sql<span class="str">`id, name`</span>
+<span class="kw">const</span> rows = <span class="kw">await</span> db.sql<span class="str">`select </span>${cols}<span class="str"> from </span>${table}<span class="str"> where active = </span>${<span class="kw">true</span>}<span class="str">`</span></code></pre>
+
+        <p><code>db.unsafe(text, params?)</code> executes caller-supplied SQL text. It is the <strong>only</strong> API that executes raw SQL text you build yourself. Parameters are still bound.</p>
+        <pre><code><span class="kw">const</span> { data } = <span class="kw">await</span> db.<span class="fn">unsafe</span>(<span class="str">'select * from users where id = $1'</span>, [id])</code></pre>
+        <p>Both <code>sql</code> and <code>unsafe</code> return <code>{ data, error, count, status, statusText }</code> and work inside transactions.</p>
+
+        <h2 id="streaming" class="section-anchor">Streaming</h2>
+        <p>Use <code>.stream()</code> for large reads. It uses a server-side cursor and holds one connection until the iterator finishes, is returned, or throws.</p>
+        <pre><code><span class="kw">for await</span> (<span class="kw">const</span> row <span class="kw">of</span> db.<span class="fn">from</span>(<span class="str">'events'</span>).<span class="fn">select</span>(<span class="str">'*'</span>).<span class="fn">gt</span>(<span class="str">'id'</span>, <span class="num">0</span>).<span class="fn">stream</span>()) {
+  <span class="kw">await</span> <span class="fn">handle</span>(row)
+}</code></pre>
+        <p>Notes: <code>.stream()</code> is also thenable (you can <code>await</code> it to collect rows). It respects backpressure. It is available for GET/read queries only &mdash; not for <code>head</code>, <code>count</code>, <code>.single()</code>, non-JSON response modes, or RPC results. Embedded resources are delivered as JSON per row. A stream pins a connection and counts against pool size.</p>
+
+        <h2 id="copy" class="section-anchor">COPY</h2>
+        <p><code>db.copyFrom()</code> bulk-loads rows with <code>COPY FROM STDIN</code>. It requires the optional <code>pg-copy-streams</code> peer.</p>
+        <pre><code><span class="kw">const</span> { data, error } = <span class="kw">await</span> db.<span class="fn">copyFrom</span>(
+  <span class="str">'events'</span>,
+  rows, <span class="cm">// array or AsyncIterable</span>
+  { columns: [<span class="str">'id'</span>, <span class="str">'kind'</span>], format: <span class="str">'csv'</span> }
+)
+
+<span class="cm">// data -> { rowCount }</span></code></pre>
+        <p><code>format</code> defaults to <code>csv</code>. CSV writes an unquoted empty field for <code>null</code> and a quoted <code>""</code> for empty text; <code>text</code> writes the <code>\N</code> sentinel for <code>null</code>. Values are escaped by the library. <code>columns</code> is required for an <code>AsyncIterable</code> or an empty array (column names are inferred only from a non-empty array). <code>copyFrom()</code> is not available inside transactions and returns <code>{ data: { rowCount }, error }</code>.</p>
+
+        <h2 id="listen-notify" class="section-anchor">LISTEN / NOTIFY</h2>
+        <p>Use <code>db.listen()</code> for PostgreSQL notifications. The listener uses a dedicated, non-pooled connection shared across channels and reconnects automatically.</p>
+        <pre><code><span class="kw">const</span> sub = <span class="kw">await</span> db.<span class="fn">listen</span>(
+  <span class="str">'orders'</span>,
+  (payload, meta) =&gt; {
+    console.<span class="fn">log</span>(meta.channel, meta.processId, payload)
+  },
+  {
+    onReconnect: <span class="kw">async</span> () =&gt; {
+      <span class="cm">// re-sync after reconnect; missed notifications are lost</span>
+    },
+  }
+)
+
+<span class="kw">await</span> db.<span class="fn">notify</span>(<span class="str">'orders'</span>, JSON.<span class="fn">stringify</span>({ id: <span class="num">1</span> }))
+
+<span class="kw">await</span> sub.<span class="fn">unlisten</span>()</code></pre>
+        <ul>
+          <li><code>listen(channel, callback, options?)</code> returns <code>{ unlisten() }</code> (<code>ListenSubscription</code>).</li>
+          <li>Callback receives <code>(payload, meta)</code> where <code>meta</code> is <code>{ channel, payload, processId }</code>.</li>
+          <li><code>sub.unlisten()</code> removes one subscription; <code>db.unlisten(channel)</code> removes all callbacks for that channel.</li>
+          <li>Channel names are validated as SQL identifiers (quoted/unquoted, max 63 bytes).</li>
+          <li><code>notify()</code> payloads are parameterized and capped at 8000 bytes.</li>
+          <li><code>listen()</code>/<code>unlisten()</code> are not available on transaction clients.</li>
+        </ul>
+        <div class="callout callout-warn">
+          <span class="callout-title">Pooler / delivery caveats</span>
+          <p>LISTEN/NOTIFY is not compatible with transaction-mode poolers (for example PgBouncer in transaction pooling). Use a session-mode or direct connection.</p>
+          <p>Notifications missed during a disconnect are lost (PostgreSQL semantics). The listener reconnects with backoff up to 10 attempts; after that it gives up. Use <code>onReconnect</code> (called after a channel is successfully re-registered) to re-sync state.</p>
+        </div>
+
+        <h2 id="connections" class="section-anchor">Named connections and read replicas</h2>
+        <p>Configure named connections when you need more than one database. <code>db.connection(name)</code> returns a client bound to that connection.</p>
+        <pre><code><span class="kw">const</span> db = <span class="fn">createClient</span>({
+  connections: {
+    main: { connectionString: process.env.DATABASE_URL },
+    analytics: { connectionString: process.env.ANALYTICS_URL },
+  },
+  defaultConnection: <span class="str">'main'</span>,
+})
+
+<span class="kw">await</span> db.<span class="fn">connection</span>(<span class="str">'analytics'</span>).<span class="fn">from</span>(<span class="str">'events'</span>).<span class="fn">select</span>(<span class="str">'*'</span>)</code></pre>
+
+        <p>Read-replica routing can be configured with <code>primary</code> and <code>replicas</code> (on a named connection or top-level single-connection config).</p>
+        <pre><code><span class="kw">const</span> db = <span class="fn">createClient</span>({
+  connectionString: process.env.PRIMARY_DATABASE_URL,
+  replicas: [{ connectionString: process.env.REPLICA_DATABASE_URL }],
+})</code></pre>
+        <p><code>SELECT</code>/<code>HEAD</code> queries may go to replicas (round-robin, unhealthy-replica cool-down, fallback to primary on connection errors only). Mutations, all RPC, transactions, LISTEN/NOTIFY, and schema-cache loads always use primary. Use <code>.primary()</code> to force a primary read for read-your-writes.</p>
+        <p>Replication is asynchronous: a replica read may not see a just-committed write. There is no lag measurement in v1.</p>
+
+        <h2 id="type-generation" class="section-anchor">Type generation</h2>
+        <p>Generate a Database type compatible with postgrest-js:</p>
+        <pre><code>npx pg-fluent gen-types --connection "$DATABASE_URL" --schema public --out ./database.types.ts
+<span class="cm"># or set DATABASE_URL and omit --connection</span></code></pre>
+        <pre><code><span class="kw">import type</span> { Database } <span class="kw">from</span> <span class="str">'./database.types'</span>
+<span class="kw">const</span> db = createClient&lt;Database&gt;({ connectionString: process.env.DATABASE_URL })</code></pre>
+        <p>Flags: <code>--connection &lt;url&gt;</code> (or <code>DATABASE_URL</code>), <code>--schema &lt;name&gt;</code> (repeatable, default <code>public</code>), <code>--out &lt;file&gt;</code>, <code>--no-comments</code>. The connection string is never printed.</p>
+        <p>Output covers nullable/default/identity/generated columns, enums, arrays, <code>json</code>/<code>jsonb</code> (as <code>Json</code>), composite types, domains, views, foreign-key relationships, and functions (including overloads and resolvable arg/return types).</p>
+
+        <h2 id="observability" class="section-anchor">Observability</h2>
+        <p>Pass a logger and/or <code>onQuery</code> hook for query events.</p>
+        <pre><code><span class="kw">const</span> db = <span class="fn">createClient</span>({
+  connectionString: process.env.DATABASE_URL,
+  logger: console,
+  onQuery(event) {
+    console.<span class="fn">log</span>(event.operation, event.durationMs, event.rowCount)
+  },
+  <span class="cm">// logParams: true, // opt-in; off by default</span>
+  <span class="cm">// redactColumns: ['password', 'secret'],</span>
+})</code></pre>
+        <p>Event fields: <code>operation</code>, <code>schema</code>, <code>table</code>, <code>queryText</code>, <code>params?</code>, <code>durationMs</code>, <code>rowCount</code>, <code>error?</code>, <code>connection</code>, <code>route</code>, <code>retried</code>. <code>operation</code> is one of <code>select | insert | update | delete | rpc | exec</code>.</p>
+        <p>Parameter values are never logged by default. <code>params</code> is included only when <code>logParams: true</code>. Use <code>redactColumns</code> to mask sensitive fields.</p>
+        <p>With <code>@opentelemetry/api</code> installed, set <code>telemetry: true</code> for one span per query. When the peer is absent, there is zero overhead.</p>
+
+        <h2 id="how-it-works" class="section-anchor">How it works</h2>
+        <p>pg-fluent executes PostgREST-style requests directly against PostgreSQL:</p>
+        <ol>
+          <li><strong>Fluent call</strong> is built by <code>@supabase/postgrest-js</code>.</li>
+          <li><strong>Adapter</strong> intercepts the request and parses method/path/headers/query/Prefer options.</li>
+          <li><strong>Parser</strong> turns URL/query syntax into a typed request plan.</li>
+          <li><strong>Schema cache</strong> introspects <code>pg_catalog</code> for tables, columns, PKs, and relationships (TTL/LRU/stampede-safe, refreshable).</li>
+          <li><strong>Planner</strong> resolves relationships and builds SQL for reads, writes, RPC, embeds, and count variants.</li>
+          <li><strong>Executor</strong> quotes identifiers/literals safely, binds parameters, applies timeout/abort, and runs via <code>pg</code>.</li>
+          <li><strong>Response</strong> shapes results into PostgREST-compatible envelopes/status codes.</li>
+        </ol>
+      </article>
+    </div>
+  </main>
+
+    <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-brand">pg-fluent</div>
+          <p>Supabase-style fluent query builder &mdash; executed directly against PostgreSQL.</p>
+          <p class="small" style="margin-top:8px;">Built and maintained by <a href="https://github.com/gerald-mathew">Mathew Gerald Chukwudera</a>.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/doc/">Docs</a>
+          <a href="/doc/api.html">API</a>
+          <a href="/doc/security.html">Security</a>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>MIT License. pg-fluent is an independent project and is not affiliated with or endorsed by Supabase. &ldquo;Supabase&rdquo; is a trademark of Supabase, Inc.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js"></script>
+</body>
+</html>
+
+

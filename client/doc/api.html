@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API reference — pg-fluent docs</title>
+  <meta name="description" content="pg-fluent API reference: createClient config, client extras, builder methods, toSQL, streaming, COPY, LISTEN/NOTIFY, raw SQL, and CLI.">
+    <meta name="theme-color" content="#161a1d">
+    <link rel="canonical" href="https://pg-fluent.gerald-mathew.me/doc/api.html">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script data-theme-init>
+      (() => {
+        try {
+          const stored = localStorage.getItem('pgfluent-theme');
+          const theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (_) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="pg-fluent home"><img class="brand-mark" src="/assets/logo.svg" alt="" width="30" height="30" aria-hidden="true"><span>pg-fluent</span></a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="main-nav" id="main-nav" data-nav aria-label="Primary">
+        <a href="/doc/">Docs</a><a href="/doc/api.html" class="active" aria-current="page">API</a><a href="/doc/security.html">Security</a><a href="/doc/changelog.html">Changelog</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+          <span class="theme-toggle-icon" aria-hidden="true">[ ]</span>
+          <span class="theme-toggle-label">Theme</span>
+        </button>
+        <a href="https://github.com/gerald-mathew/pg-fluent" class="nav-pill">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="docs-hero"><div class="container"><p class="eyebrow">Documentation</p><h1>API reference</h1><p>Public API surface for <code>pg-fluent</code> <span data-npm-version>v0.5.0</span>. The query builder follows the postgrest-js contract; extras are documented here.</p></div></div>
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation">
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Start</div><a href="/doc/">Getting started</a><a href="/doc/guide.html">Guide</a><a href="/doc/api.html" class="active" aria-current="page">API reference</a></div>
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Safety</div><a href="/doc/security.html">Security &amp; RLS</a><a href="/doc/migration.html">Migration</a><a href="/doc/errors.html">Errors &amp; troubleshooting</a></div>
+        <div class="docs-sidebar-group"><div class="docs-sidebar-label">Project</div><a href="/doc/changelog.html">Changelog</a><a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a><a href="https://www.npmjs.com/package/pg-fluent">npm</a></div>
+      </aside>
+      <article class="docs-content">
+        <h2 id="create-client" class="section-anchor">createClient(config)</h2>
+        <div class="api-sig"><code>createClient&lt;Database = any&gt;(config: PgFluentConfig): PgFluentClient&lt;Database&gt;</code></div>
+        <p>Creates a pg-fluent client. Config accepts either a <code>connectionString</code> or discrete connection fields (<code>host</code>, <code>port</code>, <code>database</code>, <code>user</code>, <code>password</code>, <code>ssl</code>).</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Configuration options table" aria-roledescription="scrollable table">
+          <table>
+            <thead><tr><th>Option</th><th>Type / default</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>connectionString</code></td><td><code>string?</code></td><td>PostgreSQL connection string. Prefer env var.</td></tr>
+              <tr><td><code>schemas</code></td><td><code>string[]</code>, default <code>['public']</code></td><td>Exposed schema allowlist. First is default.</td></tr>
+              <tr><td><code>pool</code></td><td><code>pg.Pool | PoolConfig</code></td><td>Pool options or an existing <code>pg.Pool</code> (not closed by pg-fluent). When supplying an existing pool, configure <code>statement_timeout</code> and schema <code>search_path</code> on that pool yourself.</td></tr>
+              <tr><td><code>maxRows</code></td><td><code>number</code>, default <code>1000</code></td><td>Caps read results, including explicit <code>.limit()</code>/<code>.range()</code> and embedded collections. Limits above <code>maxRows</code> are reduced.</td></tr>
+              <tr><td><code>statementTimeoutMs</code></td><td><code>number | null</code>, default <code>30000</code></td><td>Server-side statement timeout. <code>null</code> = server default.</td></tr>
+              <tr><td><code>allowUnfilteredMutations</code></td><td><code>boolean</code>, default <code>false</code></td><td>Allow unfiltered UPDATE/DELETE without <code>.select()</code>.</td></tr>
+              <tr><td><code>retries</code></td><td><code>{ max, backoffMs, idempotent? }</code></td><td>Read-only retry config. Default <code>{ max: 2, backoffMs: 50, idempotent: true }</code>.</td></tr>
+              <tr><td><code>logger</code></td><td><code>{ debug, info, warn, error }</code></td><td>Optional logger.</td></tr>
+              <tr><td><code>onQuery</code></td><td><code>(event) =&gt; void</code></td><td>Per-query hook.</td></tr>
+              <tr><td><code>logParams</code></td><td><code>boolean</code>, default <code>false</code></td><td>Include bound params in logs/events (opt-in).</td></tr>
+              <tr><td><code>redactColumns</code></td><td><code>string[]</code></td><td>Column names to mask in observability output.</td></tr>
+              <tr><td><code>telemetry</code></td><td><code>boolean</code></td><td>Emit OTel spans when <code>@opentelemetry/api</code> is installed.</td></tr>
+              <tr><td><code>connections</code></td><td><code>Record&lt;string, ConnectionConfig&gt;</code></td><td>Named connections.</td></tr>
+              <tr><td><code>defaultConnection</code></td><td><code>string</code></td><td>Name of the default connection.</td></tr>
+              <tr><td><code>replicas</code></td><td><code>ReplicaConfig[]</code></td><td>Read replicas for the top-level/default single connection.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="client" class="section-anchor">Client extras</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Client members table" aria-roledescription="scrollable table">
+          <table>
+            <thead><tr><th>Member</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>from(table)</code></td><td>Start a query builder for a table/view in the default schema.</td></tr>
+              <tr><td><code>schema(name).from(table)</code></td><td>Query a specific exposed schema.</td></tr>
+              <tr><td><code>rpc(fn, args?)</code></td><td>Call a Postgres function.</td></tr>
+              <tr><td><code>sql`...`</code></td><td>Parameterized raw SQL template. Returns <code>{ data, error, count, status, statusText }</code>.</td></tr>
+              <tr><td><code>unsafe(text, params?)</code></td><td>Execute caller-supplied SQL text with bound params (explicit escape hatch).</td></tr>
+              <tr><td><code>identifier(name)</code></td><td>Safe quoted identifier fragment for SQL composition.</td></tr>
+              <tr><td><code>transaction(fn, options?)</code></td><td>Run callback in a transaction. Resolves with the callback value, or rejects if the callback throws. <code>trx.rollback()</code> rolls back deliberately and resolves <code>undefined</code>.</td></tr>
+              <tr><td><code>trx.savepoint(fn)</code></td><td>Savepoint on an active transaction client (<code>trx</code>/<code>sp</code>).</td></tr>
+              <tr><td><code>trx.rollback()</code></td><td>Deliberate rollback of an active transaction; the transaction resolves <code>undefined</code>.</td></tr>
+              <tr><td><code>connection(name)</code></td><td>Get a client bound to a named connection.</td></tr>
+              <tr><td><code>primary()</code></td><td>Force primary routing for read-your-writes.</td></tr>
+              <tr><td><code>listen(channel, cb, options?)</code></td><td>Subscribe to LISTEN notifications. Returns <code>{ unlisten() }</code> (<code>ListenSubscription</code>).</td></tr>
+              <tr><td><code>notify(channel, payload?)</code></td><td>Send a NOTIFY payload (parameterized, 8000-byte cap).</td></tr>
+              <tr><td><code>unlisten(channel)</code> / <code>unlistenAll()</code></td><td>Remove listeners. <code>unlisten(channel)</code> removes all callbacks for the channel; <code>sub.unlisten()</code> removes one subscription.</td></tr>
+              <tr><td><code>copyFrom(table, rows, options?)</code></td><td>Bulk load rows via COPY FROM STDIN. Returns <code>{ data: { rowCount }, error }</code> (or <code>error</code>); no <code>status</code>/<code>statusText</code>. Requires <code>pg-copy-streams</code>.</td></tr>
+              <tr><td><code>refreshSchema()</code></td><td>Refresh schema cache.</td></tr>
+              <tr><td><code>close({ timeoutMs? })</code></td><td>Drain/close owned pools and stop listeners. Idempotent.</td></tr>
+              <tr><td><code>$pool</code></td><td>Underlying <code>pg.Pool</code> (read-only by convention).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="builder" class="section-anchor">Builder methods</h2>
+        <p>pg-fluent reuses the postgrest-js builder contract. Common methods:</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Builder methods table" aria-roledescription="scrollable table">
+          <table>
+            <thead><tr><th>Method</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>select(columns?, options?)</code></td><td>Read/query shape. Options include <code>count</code>, <code>head</code>.</td></tr>
+              <tr><td><code>insert(values, options?)</code></td><td>Insert rows. Use <code>.select()</code> to return rows.</td></tr>
+              <tr><td><code>update(values)</code></td><td>Update rows. Use filters; unfiltered updates are guarded.</td></tr>
+              <tr><td><code>upsert(values, options?)</code></td><td>Upsert with <code>onConflict</code> etc.</td></tr>
+              <tr><td><code>delete()</code></td><td>Delete rows. Use filters; unfiltered deletes are guarded.</td></tr>
+              <tr><td><code>eq/neq/gt/gte/lt/lte/like/ilike/is/in</code></td><td>Filters.</td></tr>
+              <tr><td><code>contains/containedBy/overlaps/range*</code></td><td>Array/range filters.</td></tr>
+              <tr><td><code>match/imatch/textSearch/filter/not/or/and</code></td><td>Advanced filters.</td></tr>
+              <tr><td><code>order(column, options?)</code></td><td>Ordering, including nulls/foreign tables.</td></tr>
+              <tr><td><code>limit/range</code></td><td>Pagination.</td></tr>
+              <tr><td><code>single/maybeSingle</code></td><td>Cardinality modifiers.</td></tr>
+              <tr><td><code>csv/geojson/explain</code></td><td>Response/diagnostic modifiers.</td></tr>
+              <tr><td><code>throwOnError()</code></td><td>Throw on error result.</td></tr>
+              <tr><td><code>timeout(ms)</code></td><td>Per-request statement timeout.</td></tr>
+              <tr><td><code>abortSignal(signal)</code></td><td>Abort the request with an <code>AbortSignal</code>.</td></tr>
+              <tr><td><code>maxAffected(n)</code></td><td>Cap affected rows for mutations.</td></tr>
+              <tr><td><code>allowUnfiltered()</code></td><td>Explicit opt-in for a specific unfiltered mutation.</td></tr>
+              <tr><td><code>primary()</code></td><td>Force this read to primary.</td></tr>
+              <tr><td><code>toSQL(options?)</code></td><td>Async. Returns <code>Promise&lt;{ text, values }&gt;</code>. <code>options.shape</code>: <code>'executable' | 'data'</code>.</td></tr>
+              <tr><td><code>stream()</code></td><td>Async iterable of rows (server-side cursor); also thenable.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="types" class="section-anchor">Types</h2>
+        <pre><code><span class="kw">type</span> ListenMeta = { channel: <span class="ty">string</span>; payload: <span class="ty">string</span>; processId: <span class="ty">number</span> }
+<span class="kw">type</span> ListenOptions = { onReconnect?: () =&gt; <span class="ty">void</span> | <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt; }
+<span class="kw">type</span> ListenSubscription = { unlisten(): <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt; }
+
+<span class="kw">type</span> TransactionOptions = {
+  isolationLevel?: <span class="str">'read uncommitted'</span> | <span class="str">'read committed'</span> | <span class="str">'repeatable read'</span> | <span class="str">'serializable'</span>
+  readOnly?: <span class="ty">boolean</span>
+  retry?: <span class="ty">number</span>
+  timeoutMs?: <span class="ty">number</span>
+}
+
+<span class="kw">type</span> CopyFromOptions = {
+  columns?: <span class="ty">string</span>[]
+  format?: <span class="str">'csv'</span> | <span class="str">'text'</span> <span class="cm">// default csv</span>
+  delimiter?: <span class="ty">string</span>
+}</code></pre>
+
+        <h2 id="cli" class="section-anchor">CLI: gen-types</h2>
+        <pre><code>npx pg-fluent gen-types --connection "$DATABASE_URL" --schema public --out ./database.types.ts</code></pre>
+        <p>Options: <code>--connection &lt;url&gt;</code> (or <code>DATABASE_URL</code>), <code>--schema &lt;name&gt;</code> (repeatable), <code>--out &lt;file&gt;</code>, <code>--no-comments</code>. The connection string is never printed.</p>
+      </article>
+    </div>
+  </main>
+    <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-brand">pg-fluent</div>
+          <p>Supabase-style fluent query builder &mdash; executed directly against PostgreSQL.</p>
+          <p class="small" style="margin-top:8px;">Built and maintained by <a href="https://github.com/gerald-mathew">Mathew Gerald Chukwudera</a>.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/doc/">Docs</a>
+          <a href="/doc/api.html">API</a>
+          <a href="/doc/security.html">Security</a>
+          <a href="/doc/changelog.html">Changelog</a>
+          <a href="https://github.com/gerald-mathew/pg-fluent">GitHub</a>
+          <a href="https://www.npmjs.com/package/pg-fluent">npm</a>
+        </nav>
+      </div>
+      <div class="footer-meta">
+        <span>MIT License. pg-fluent is an independent project and is not affiliated with or endorsed by Supabase. &ldquo;Supabase&rdquo; is a trademark of Supabase, Inc.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js"></script>
+</body>
+</html>
+
