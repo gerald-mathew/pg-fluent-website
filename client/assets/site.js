@@ -23,6 +23,12 @@
         toggle.focus();
       }
     });
+    document.addEventListener('pointerdown', (e) => {
+      if (!nav.classList.contains('open')) return;
+      const target = e.target;
+      if (nav.contains(target) || toggle.contains(target)) return;
+      closeNav();
+    });
   }
 
   const copyStatus = document.createElement('span');
@@ -112,9 +118,12 @@
   async function loadNpmDetails() {
     const versionEls = document.querySelectorAll('[data-npm-version]');
     if (!versionEls.length) return;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 4000) : null;
     try {
       const res = await fetch('https://registry.npmjs.org/pg-fluent/latest', {
-        headers: { 'Accept': 'application/json' }
+        headers: { 'Accept': 'application/json' },
+        signal: controller ? controller.signal : undefined,
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -127,6 +136,8 @@
       });
     } catch (_) {
       // Keep hardcoded fallback.
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
   }
 
